@@ -21,19 +21,26 @@ copy ../course-materials/concept-glossary.qmd glossary.qmd
 quarto render
 touch docs/.nojekyll
 
-# kick-off slide decks (self-contained revealjs HTML), linked from the schedule
-(cd ../course-materials && quarto render kickoff-slides.qmd)
-(cd ../course-materials/intro-slides && quarto render slides.qmd)
+# Slide decks (self-contained revealjs HTML), linked from the schedule.
+# The decks in the seminar repo carry speaker notes with prompts and answer keys.
+# The public copies are rendered without them (strip-notes.lua), and the build
+# fails if a note block is left in docs/slides/.
 mkdir -p docs/slides
-cp ../course-materials/kickoff-slides.html docs/slides/kickoff.html
-cp ../course-materials/intro-slides/slides.html docs/slides/intro.html
-
-# per-meeting slide decks (technical clarifications), linked from the schedule
-deck() {  # deck <session dir> <qmd file> <meeting number>
-  (cd "../$1" && quarto render "$2")
-  cp "../$1/${2%.qmd}.html" "docs/slides/meeting-$3.html"
+filter="$PWD/strip-notes.lua"
+deck() {  # deck <source dir> <qmd file> <name of the public deck>
+  (cd "../$1" && quarto render "$2" --lua-filter "$filter" -o "${2%.qmd}-public.html")
+  mv "../$1/${2%.qmd}-public.html" "docs/slides/$3.html"
 }
-deck session-01 slides.qmd 1
-deck session-02 slides.qmd 2
-deck session-03 slides-balestriero-lecun.qmd 3
-deck session-04 slides.qmd 4
+deck course-materials kickoff-slides.qmd kickoff
+deck course-materials/intro-slides slides.qmd intro
+deck session-01 slides.qmd meeting-1
+deck session-02 slides.qmd meeting-2
+deck session-03 slides-balestriero-lecun.qmd meeting-3
+deck session-04 slides.qmd meeting-4
+deck session-05 slides.qmd meeting-5
+deck session-06 slides.qmd meeting-6
+
+if grep -lE '<aside[^>]*class="[^"]*notes' docs/slides/*.html; then
+  echo "Speaker notes found in the decks listed above: not publishable." >&2
+  exit 1
+fi
